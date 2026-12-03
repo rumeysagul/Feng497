@@ -1,0 +1,16 @@
+{
+  "veri_surumu": "woven_dataset_v2",
+  "girdiler_sirayla": [
+    "w_over_s",
+    "T_mm",
+    "tm_mm",
+    "power"
+  ],
+  "yontem": "StandardScaler + GPR Matérn 5/2 ARD + WhiteKernel(<=1), log/exp hedef; her hedefe ayrı model",
+  "n_restarts_optimizer": 2,
+  "cv_n_splits": 5,
+  "cv_random_state": 42,
+  "ayrim": "split.csv: %80 eğitim / %20 test, random_state=42",
+  "yorulma_secimi": "Her yorulma hedefinde 'oran' ve 'doğrudan' yöntemlerinden eğitim içi CV ortalama yüzde hatası düşük olan seçilir. Test seçime katılmaz.",
+  "y_yolu": "Dengeli örgüde y yükü x ile aynı sonucu verir (README 4d); y için x modeli kullanılır."
+}

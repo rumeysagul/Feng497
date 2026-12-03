@@ -1,0 +1,204 @@
+{
+  "veri_surumu": "woven_dataset_v2",
+  "girdiler_sirayla": [
+    "w_over_s",
+    "T_mm",
+    "tm_mm",
+    "power"
+  ],
+  "yontem": "Her blok için PCA (40 bileşen, float16 saklanır) + GPR Matérn 5/2 ARD; çekirdek ilk 8 bileşenden öğrenilip tüm bileşenlere uygulanır. Gerilmeler iplik ekseninde (1 = fiber) öğrenilir; reçinede küresel eksen kullanılır.",
+  "ogrenilen_bloklar": [
+    "global_exx_sx",
+    "global_exx_sy",
+    "global_exx_sz",
+    "global_exx_sxy",
+    "global_exx_syz",
+    "global_exx_sxz",
+    "global_gxy_sx",
+    "global_gxy_sy",
+    "global_gxy_sz",
+    "global_gxy_sxy",
+    "global_gxy_syz",
+    "global_gxy_sxz",
+    "local_exx_s11",
+    "local_exx_s22",
+    "local_exx_s33",
+    "local_exx_s12",
+    "local_exx_s23",
+    "local_exx_s13",
+    "local_gxy_s11",
+    "local_gxy_s22",
+    "local_gxy_s33",
+    "local_gxy_s12",
+    "local_gxy_s23",
+    "local_gxy_s13",
+    "local_eyy_s23",
+    "local_eyy_s13",
+    "warp",
+    "tilt",
+    "volume"
+  ],
+  "eyy_iplik_ekseni": "s11, s22, s33, s12 simetriyle; s23 ve s13 ayrıca öğrenilir.",
+  "simetri": "eyy alanı exx alanının z ekseni etrafında 90° döndürülmüşüdür (dengeli örgü); atkı haritası çözgü haritasından aynı dönmeyle türetilir. Gerçek alanlarda doğrulandı: yorulma yüklerinde en büyük fark %0.1.",
+  "rijitlik": "C, tahmin edilen alanın hacim ağırlıklı ortalamasından hesaplanır.",
+  "yorulma": "Sağlayıcının yöntemi (Shokrieh–Lessard + Hashin–Rotem, R = 0.1, yalnızca iplikler); gerçek ANSYS alanlarına uygulandığında results.csv değerlerini %0.05 içinde verir.",
+  "yorulma_dayanimlari_MPa": {
+    "static": [
+      1500.0,
+      900.0,
+      27.0,
+      200.0,
+      80.0
+    ],
+    "1e3": [
+      1318.624,
+      769.524,
+      22.592,
+      143.112,
+      66.01
+    ],
+    "1e6": [
+      1188.968,
+      671.624,
+      17.105,
+      107.439,
+      42.732
+    ]
+  },
+  "blok_bilgileri": {
+    "global_exx_sx": {
+      "pca_aciklanan_varyans": 0.9227407574653625,
+      "kernel": "1.6**2 * Matern(length_scale=[1.42, 6.45, 2.14, 2.41], nu=2.5) + WhiteKernel(noise_level=0.00573)"
+    },
+    "global_exx_sy": {
+      "pca_aciklanan_varyans": 0.9288105964660645,
+      "kernel": "2.03**2 * Matern(length_scale=[0.675, 8.98, 3.21, 2.53], nu=2.5) + WhiteKernel(noise_level=0.0527)"
+    },
+    "global_exx_sz": {
+      "pca_aciklanan_varyans": 0.9141777753829956,
+      "kernel": "1.6**2 * Matern(length_scale=[1.05, 5.79, 1.94, 2.72], nu=2.5) + WhiteKernel(noise_level=0.0155)"
+    },
+    "global_exx_sxy": {
+      "pca_aciklanan_varyans": 0.9087202548980713,
+      "kernel": "1.1**2 * Matern(length_scale=[0.35, 7.09, 2.13, 1.57], nu=2.5) + WhiteKernel(noise_level=0.0506)"
+    },
+    "global_exx_syz": {
+      "pca_aciklanan_varyans": 0.906568169593811,
+      "kernel": "1.07**2 * Matern(length_scale=[0.434, 4.19, 1.24, 1.28], nu=2.5) + WhiteKernel(noise_level=0.058)"
+    },
+    "global_exx_sxz": {
+      "pca_aciklanan_varyans": 0.9022000432014465,
+      "kernel": "1.19**2 * Matern(length_scale=[1.33, 4.16, 1.25, 2.07], nu=2.5) + WhiteKernel(noise_level=0.0092)"
+    },
+    "global_gxy_sx": {
+      "pca_aciklanan_varyans": 0.9716450572013855,
+      "kernel": "1.21**2 * Matern(length_scale=[0.35, 5.83, 4.01, 1.25], nu=2.5) + WhiteKernel(noise_level=0.0421)"
+    },
+    "global_gxy_sy": {
+      "pca_aciklanan_varyans": 0.971644937992096,
+      "kernel": "1.21**2 * Matern(length_scale=[0.35, 5.83, 4.01, 1.25], nu=2.5) + WhiteKernel(noise_level=0.0421)"
+    },
+    "global_gxy_sz": {
+      "pca_aciklanan_varyans": 0.9283240437507629,
+      "kernel": "1.33**2 * Matern(length_scale=[0.519, 5.11, 2.16, 1.72], nu=2.5) + WhiteKernel(noise_level=0.0442)"
+    },
+    "global_gxy_sxy": {
+      "pca_aciklanan_varyans": 0.9521126747131348,
+      "kernel": "1.86**2 * Matern(length_scale=[1, 6.22, 2.42, 2.44], nu=2.5) + WhiteKernel(noise_level=0.00926)"
+    },
+    "global_gxy_syz": {
+      "pca_aciklanan_varyans": 0.940753161907196,
+      "kernel": "1.77**2 * Matern(length_scale=[0.947, 6.84, 2.6, 2.28], nu=2.5) + WhiteKernel(noise_level=0.0142)"
+    },
+    "global_gxy_sxz": {
+      "pca_aciklanan_varyans": 0.9407532215118408,
+      "kernel": "1.77**2 * Matern(length_scale=[0.947, 6.84, 2.6, 2.28], nu=2.5) + WhiteKernel(noise_level=0.0142)"
+    },
+    "local_exx_s11": {
+      "pca_aciklanan_varyans": 0.9221869707107544,
+      "kernel": "1.59**2 * Matern(length_scale=[1.43, 6.48, 2.17, 2.34], nu=2.5) + WhiteKernel(noise_level=0.00629)"
+    },
+    "local_exx_s22": {
+      "pca_aciklanan_varyans": 0.9204608201980591,
+      "kernel": "1.85**2 * Matern(length_scale=[1.42, 7.22, 2.52, 2.67], nu=2.5) + WhiteKernel(noise_level=0.00592)"
+    },
+    "local_exx_s33": {
+      "pca_aciklanan_varyans": 0.9148308038711548,
+      "kernel": "1.54**2 * Matern(length_scale=[1.03, 5.09, 1.59, 2.8], nu=2.5) + WhiteKernel(noise_level=0.0195)"
+    },
+    "local_exx_s12": {
+      "pca_aciklanan_varyans": 0.8986194133758545,
+      "kernel": "1.1**2 * Matern(length_scale=[0.36, 7.06, 2.11, 1.55], nu=2.5) + WhiteKernel(noise_level=0.0442)"
+    },
+    "local_exx_s23": {
+      "pca_aciklanan_varyans": 0.9165241718292236,
+      "kernel": "1.06**2 * Matern(length_scale=[0.352, 9.44, 2.97, 1.63], nu=2.5) + WhiteKernel(noise_level=0.0264)"
+    },
+    "local_exx_s13": {
+      "pca_aciklanan_varyans": 0.9020516872406006,
+      "kernel": "1.18**2 * Matern(length_scale=[1.11, 3.42, 1.04, 2.35], nu=2.5) + WhiteKernel(noise_level=0.0158)"
+    },
+    "local_gxy_s11": {
+      "pca_aciklanan_varyans": 0.9724534153938293,
+      "kernel": "1.21**2 * Matern(length_scale=[0.367, 5.81, 3.95, 1.18], nu=2.5) + WhiteKernel(noise_level=0.0454)"
+    },
+    "local_gxy_s22": {
+      "pca_aciklanan_varyans": 0.9596324563026428,
+      "kernel": "1.25**2 * Matern(length_scale=[0.445, 5.55, 2.52, 1.31], nu=2.5) + WhiteKernel(noise_level=0.0427)"
+    },
+    "local_gxy_s33": {
+      "pca_aciklanan_varyans": 0.9277703762054443,
+      "kernel": "1.69**2 * Matern(length_scale=[0.322, 5.57, 2.63, 1.62], nu=2.5) + WhiteKernel(noise_level=0.0185)"
+    },
+    "local_gxy_s12": {
+      "pca_aciklanan_varyans": 0.929665207862854,
+      "kernel": "1.78**2 * Matern(length_scale=[0.998, 7.07, 2.99, 2.58], nu=2.5) + WhiteKernel(noise_level=0.00809)"
+    },
+    "local_gxy_s23": {
+      "pca_aciklanan_varyans": 0.9518556594848633,
+      "kernel": "2.04**2 * Matern(length_scale=[0.784, 7.44, 3.62, 2.98], nu=2.5) + WhiteKernel(noise_level=0.017)"
+    },
+    "local_gxy_s13": {
+      "pca_aciklanan_varyans": 0.9334042072296143,
+      "kernel": "1.43**2 * Matern(length_scale=[0.626, 6.9, 3.07, 1.58], nu=2.5) + WhiteKernel(noise_level=0.0182)"
+    },
+    "local_eyy_s23": {
+      "pca_aciklanan_varyans": 0.912400484085083,
+      "kernel": "1.09**2 * Matern(length_scale=[0.357, 9.88, 2.91, 1.69], nu=2.5) + WhiteKernel(noise_level=0.0284)"
+    },
+    "local_eyy_s13": {
+      "pca_aciklanan_varyans": 0.9035401344299316,
+      "kernel": "1.17**2 * Matern(length_scale=[1.11, 3.46, 1.04, 2.28], nu=2.5) + WhiteKernel(noise_level=0.0166)"
+    },
+    "warp": {
+      "pca_aciklanan_varyans": 0.9096351265907288,
+      "kernel": "1.28**2 * Matern(length_scale=[1.25, 4.7, 1.42, 2.15], nu=2.5) + WhiteKernel(noise_level=0.00616)"
+    },
+    "tilt": {
+      "pca_aciklanan_varyans": 0.9139094352722168,
+      "kernel": "1.62**2 * Matern(length_scale=[1.35, 6.86, 2.26, 2.33], nu=2.5) + WhiteKernel(noise_level=0.00909)"
+    },
+    "volume": {
+      "pca_aciklanan_varyans": 0.9360864758491516,
+      "kernel": "1.51**2 * Matern(length_scale=[1.48, 5.31, 1.66, 2.43], nu=2.5) + WhiteKernel(noise_level=0.00597)"
+    }
+  },
+  "test_geometri_ozet": {
+    "family_dogruluk": 0.997529296875,
+    "tilt_MAE_deg": 0.09161266856162349,
+    "hacim_bagil": 0.04163998915739238,
+    "C11_yuzde": 0.11256295290837232,
+    "C12_yuzde": 0.11243699317857064,
+    "C66_yuzde": 0.3078050305276869
+  },
+  "egitim_ornek_sayisi": 800,
+  "test_ornek_sayisi": 200,
+  "egitim_zamani_utc": "2026-12-03T11:54:18.547893+00:00",
+  "veri_yolu": "data/raw/woven_dataset_v2/results.csv",
+  "veri_sha256": "e632a0824e7708ca7b189054abacdaf4b4439bb4f0bebf67e80143cd8a155f01",
+  "model_sha256": "fe4b234690f5ad67f57788b413a544cbee18a503db1d281a6ce79656179686fa",
+  "python": "3.11.18",
+  "sklearn": "1.6.1",
+  "numpy": "2.0.2",
+  "sure_saniye": 892.6
+}

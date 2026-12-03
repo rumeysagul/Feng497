@@ -18,16 +18,22 @@ COMMANDS = {
     "predict-fatigue": ("predict_fatigue", "Verilen tekrarlı yükte ilk çatlağa kadar çevrim sayısını tahmin et."),
     "train-hole-stress": ("train_hole_stress", "Delik kenarı gerilme dağılımı modelini eğit ve test et."),
     "predict-hole-stress": ("predict_hole_stress", "Delik kenarındaki 360 noktada gerilme dağılımını tahmin et."),
+    "inspect-woven": ("woven", "Örgü (plain-weave) veri setini incele ve eğitim/test ayrımını oluştur."),
+    "train-woven": ("train_woven", "Örgüde rijitlik, statik ilk çatlak ve yorulma yükü modellerini eğit."),
+    "predict-woven": ("predict_woven", "Dört geometri girdisinden örgü rijitliği ve çatlak yüklerini tahmin et."),
+    "train-woven-field": ("train_woven_field", "Örgü hücresinin gerilme alanı modelini .npz dosyalarından eğit."),
+    "predict-woven-field": ("predict_woven_field", "Dört girdiden örgü hücresinin gerilme alanını tahmin et."),
 }
 COMMANDS_WITH_ARGS = {
     "predict", "predict-composite", "train-fatigue", "predict-fatigue", "train-hole-stress", "predict-hole-stress",
+    "predict-woven", "train-woven-field", "predict-woven-field",
 }
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="feng497",
-        description="Delikli plakada çelik gerilmesi, kompozit ilk hasar ve yorulma ömrü tahmini.",
+        description="Delikli plakada çelik gerilmesi, kompozit ilk hasar, yorulma ömrü ve örgü hücresi tahmini.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
     for name, (_, description) in COMMANDS.items():
