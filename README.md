@@ -1,4 +1,4 @@
-# FENG497: çelik gerilmesi ve kompozit ilk hasar yükü tahmini
+# FENG497: çelik gerilmesi, kompozit ilk hasar ve örgü kompozit yorulma tahmini
 
 Delikli bir çelik plakanın geometri ve yükleme parametrelerinden, plakanın
 tamamındaki en yüksek von Mises gerilmesini MPa cinsinden tahmin eder.
@@ -7,6 +7,123 @@ Bu ilk aşama statik gerilme tahminidir. Çatlak boyutu veya ilerlemesini içerm
 Yeni kompozit aşaması, aynı geometride T300/5208 karbon/epoksi tek yönlü tek
 tabakanın Tsai-Wu ilk hasar yükünü tahmin eder. Fiber açısı beşinci fiziksel
 girdidir. Kompozit komutları, veri seti ve model dosyaları çelikten ayrıdır.
+
+## Örgü (plain-weave) tek katman: rijitlik, gerilme alanı ve yorulma
+
+`woven_dataset_v2` (Ege Mutlu, Aralık 2026): T300/BSL914C düz örgü karbon/epoksi
+tek katmanının 1.000 birim hücresi. Bir katmanda hem 0° (çözgü, x boyunca) hem
+90° (atkı, y boyunca) iplikleri vardır. TexGen + ANSYS çözümü veri sağlayıcısına
+aittir; bu depoda yalnızca ML tahmini yapılır. Model girdileri dört geometri
+parametresidir:
+
+| Girdi | Anlamı | Aralık |
+|---|---|---|
+| `w_over_s` | iplik genişliği / iplik aralığı | 0.85–0.99 |
+| `T_mm` | katman kalınlığı [mm] | 0.21–0.28 |
+| `tm_mm` | her yüzeydeki reçine kalınlığı [mm] | 0.008–0.020 |
+| `power` | iplik kesit şekli (1 = elips) | 0.4–1.0 |
+
+Veri setinde hazır test grubu yoktur. `inspect-woven` sabit tohumla (42)
+800 eğitim / 200 test ayrımı oluşturup `data/raw/woven_dataset_v2/split.csv`
+dosyasına yazar. Model seçimi yalnızca eğitim hücrelerinde 5 katlı CV ile yapılır;
+200 test hücresi en sonda bir kez kullanılır.
+
+Dengeli örgüde y yükü x yükü ile aynı sonucu verir (sağlayıcı README 4d); y için
+ayrı model yoktur. Tüm hücrelerde ilk çatlak iplikte enine çekmedir (`matrix_tension`).
+
+### 1. Skaler model: rijitlik, statik ilk çatlak ve yorulma
+
+```bash
+python -m feng497 inspect-woven
+python -m feng497 train-woven
+python -m feng497 predict-woven --w-over-s 0.92 --T 0.24 --tm 0.014 --power 0.75
+```
+
+Her hedef için ayrı log hedefli GPR (Matérn 5/2, ARD) eğitilir: `Ex`, `nuxy`, `Gxy`
+ve üç yükleme yolu (x, iki eksenli, kayma) × üç çatlak tanımı (en kötü eleman,
+iplik hacminin %0.1'i, %1'i) × üç seviye (statik, 10³, 10⁶ çevrim).
+
+Yorulma için iki yöntem eğitim içi CV ile karşılaştırıldı: "statik GPR × sabit oran"
+ve "doğrudan GPR". x ve iki eksenli yollarda yorulma yükü statik yükün neredeyse
+sabit bir katıdır (10⁶ çevrimde 0.6335 ± 0.0001), iki yöntem aynı sonucu verir.
+Kaymada oran hücreden hücreye değiştiği için (0.539 ± 0.003) doğrudan GPR daha iyidir.
+Seçimler `reports/woven_v1/fatigue_method_comparison.csv` içindedir.
+
+200 test hücresinde ortalama yüzde hata (ana tanım: iplik hacminin %1'i):
+
+| Hedef | Statik | 10³ çevrim | 10⁶ çevrim |
+|---|---:|---:|---:|
+| x (veya y) çekme | %0.68 | %0.74 | %0.68 |
+| İki eksenli çekme | %0.74 | %0.74 | %0.75 |
+| Düzlem içi kayma | %0.46 | %0.47 | %0.44 |
+
+Rijitlik: `Ex` %0.03, `nuxy` %0.10, `Gxy` %0.11. Doğrusal regresyon referansı
+CV'de 2–10 kat daha kötüdür. "En kötü tek eleman" tanımı mesh'e duyarlı olduğundan
+hatası daha yüksektir (%1.6–2.3). Bütün tablolar `reports/woven_v1/` altındadır.
+
+### 2. Gerilme alanı modeli: 65 536 elemanın gerilmesi
+
+Her hücre 16 × 64 × 64 elemandır. Alan dosyaları (`data/case_XXXX.npz`, ~2 GB)
+depoya konmaz; eğitim için paketin indirildiği klasör gösterilir. Model dosyası
+(~150 MB) da Git'e eklenmez, aynı komutla yerelde üretilir (~10 dakika, ~5 GB RAM).
+
+```bash
+python -m feng497 train-woven-field --data-dir ~/Downloads/woven_dataset_v2
+python -m feng497 predict-woven-field --w-over-s 0.92 --T 0.24 --tm 0.014 --power 0.75 \
+    --sigma-x 100 --output alan.npz --png alan.png
+```
+
+Yöntem, delik kenarı modelindekiyle aynı fikirdir: her alan bloğu PCA ile 40
+bileşene sıkıştırılır, bileşenler GPR ile dört girdiden tahmin edilir.
+
+- **Simetri:** eyy yükü exx yükünün 90° döndürülmüş halidir; model yalnızca exx ve
+  gxy yüklerini öğrenir. Gerçek ANSYS alanlarında yorulma yüklerini %0.12 içinde verir.
+- **İki eksen:** Gerilme hem küresel eksende (alanı görmek, rijitlik) hem her elemanda
+  ipliğin kendi ekseninde (1 = fiber; yorulma) öğrenilir. İlk denemede yorulma küresel
+  alandan hesaplandı; çözgü/atkı sınırındaki birkaç hatalı eleman "en kötü eleman"
+  sonucunu %78 bozdu. İplik ekseninde sınırdaki sıçramalar küçük olduğundan hata
+  büyük ölçüde düştü.
+- **Geometri:** İplik haritası, fiber eğimi ve eleman hacmi de aynı yöntemle tahmin
+  edilir; rijitlik tahmin edilen alanın hacim ortalamasından hesaplanır.
+- **Yorulma:** Sağlayıcının yöntemi (Shokrieh–Lessard S–N + Hashin–Rotem, R = 0.1)
+  `woven_field.py` içinde yeniden yazıldı; gerçek alanlara uygulandığında
+  `results.csv` değerlerini %0.05 içinde üretir.
+
+200 test hücresinde alan hatası (ortalama bağıl L2, küresel eksen):
+
+| Bileşen | x çekme (exx) | y çekme (eyy) | kayma (gxy) |
+|---|---:|---:|---:|
+| sx | %6.5 | %4.8 | %19.2 |
+| sy | %4.7 | %6.5 | %19.2 |
+| sxy | %34.2 | %34.3 | %5.4 |
+
+Her yükte baskın bileşen %5–6.5 hatayla tahmin edilir; küçük bileşenlerin bağıl hatası
+yüksektir çünkü değerleri sıfıra yakındır (`reports/woven_field_v1/test_field_errors.csv`).
+İplik haritası elemanların %99.75'inde doğrudur; alandan hesaplanan rijitlik hatası
+C11 %0.11, C66 %0.31'dir.
+
+Tahmin edilen alandan hesaplanan ilk çatlak yükleri (ortalama yüzde hata):
+
+| Yol | İplik hacminin %1'i, alandan | Aynı hedef, skaler GPR | En kötü eleman, alandan |
+|---|---:|---:|---:|
+| x çekme | %0.93 | %0.67 | %4.3 |
+| İki eksenli | %1.04 | %0.74 | %3.2 |
+| Kayma | %0.95 | %0.46 | %5.6 |
+
+`reports/woven_field_v1/test_field_slice.png` bir test hücresinin orta kalınlık
+kesitinde ANSYS alanını, ML alanını ve farkı gösterir.
+
+Çatlak yükü sorusu için skaler model daha doğru ve hızlıdır. Alan modelinin amacı
+gerilmenin hücre içinde nerede yoğunlaştığını göstermek ve rastgele düzlem içi
+yükler için eleman gerilmesi vermektir.
+
+### Kapsam ve sınırlar
+
+Tahminler sağlayıcının FE + yorulma modelini yeniden üretir; fiziksel deney
+doğrulaması değildir. Sağlayıcıya göre model ölçümlere göre biraz rijit (%4–17) ve
+ilk çatlak ölçülen hasar başlangıcından 1.5–3 kat erkendir (muhafazakâr). Kapsam:
+doğrusal elastik, yalnızca ilk çatlak (ilerleme yok), reçine cepleri yorulmada
+kontrol edilmez, düzlem içi sabit genlikli yükleme, R = 0.1.
 
 ## Kompozit verisiyle eğitim ve tahmin
 
@@ -45,10 +162,10 @@ Test sonuçlarına göre hiperparametre değiştirilmez.
 
 - Model: `models/composite_v1/kompozit_ilk_hasar_gpr.joblib`
 - Kapsam, kaynak/model hash'leri ve eğitim kimlikleri: `models/composite_v1/model_bilgileri.json`
-- Eğitim içi CV: `reports/composite_v1/cv_sonuclari.csv`
-- Ayrılmış testler: `reports/composite_v1/test_sonuclari.csv`
+- Eğitim içi CV: `reports/composite_v1/cv_results.csv`
+- Ayrılmış testler: `reports/composite_v1/test_results.csv`
 - Fiber yönleri ayrı: `reports/composite_v1/test_0_90_sonuclari.csv`
-- Senaryo tahminleri: `reports/composite_v1/test_tahminleri.csv`
+- Senaryo tahminleri: `reports/composite_v1/test_predictions.csv`
 
 Kaydedilmiş kompozit modelin test sonuçları:
 
@@ -63,7 +180,7 @@ Beş katlı eğitim içi doğrulamada GPR'nin ortalama mutlak yüzde hatası %1.
 doğrusal regresyon referansının %29.04'tür. Son GPR'nin kaydı yeniden
 yüklenerek 160 test tahmininin aynı kaldığı kontrol edildi. GPR'nin bazı
 çekirdek parametreleri optimizasyon sınırlarına yaklaştı; uyarılar
-`reports/composite_v1/egitim_uyarilari.txt` içinde saklanır.
+`reports/composite_v1/training_warnings.txt` içinde saklanır.
 
 Merkezde 30 mm delik ve yalnızca yatay çekme (`lam=0`) için örnek ML tahmini,
 fiber açısı 0°'de **82.36 MPa**, 90°'de **14.17 MPa**. Bu iki örnek tahmin
@@ -163,12 +280,15 @@ Feng497/
 │   ├── random_forest.py # Random Forest karşılaştırması
 │   ├── gpr.py           # GPR karşılaştırması
 │   ├── train.py         # Son eğitim, test ve model kaydı
-│   └── predict.py       # Kaydedilmiş modelle tahmin
+│   ├── predict.py       # Kaydedilmiş modelle tahmin
+│   ├── woven.py, train_woven.py, predict_woven.py   # Örgü: rijitlik, çatlak, yorulma
+│   └── woven_field.py, train_woven_field.py, predict_woven_field.py  # Örgü gerilme alanı
 ├── data/raw/plate_hole_dataset_v2/
 │   ├── README.txt       # Veri sağlayıcısının orijinal açıklaması
 │   ├── data/cases.csv   # 535 simülasyonun sayısal özeti
 │   └── validation/     # Sağlayıcının ANSYS doğrulama tabloları
 ├── data/raw/plate_hole_dataset_v1/ # Önceki veri sürümü
+├── data/raw/woven_dataset_v2/  # Örgü özet tabloları, split.csv, sağlayıcı kodları (alanlar hariç)
 ├── models/              # Eğitilmiş model ve kapsam/sürüm bilgileri
 ├── reports/             # Grafikler, metrikler ve tahmin tabloları
 ├── docs/                # Adım adım kullanım rehberi
@@ -219,6 +339,11 @@ ortamını seçin. Ortam dosyaları Git'e eklenmez.
 | `python -m feng497 gpr` | Doğrudan ve log hedefli GPR karşılaştırması | `reports/05_gpr/` |
 | `python -m feng497 train` | Sabit modelle son eğitim ve ayrılmış testler | `models/`, `reports/06_son_test/` |
 | `python -m feng497 predict --cap 30 --ex 0 --ey 0 --lam 0` | Hazır modelle tahmin | Terminal |
+| `python -m feng497 inspect-woven` | Örgü verisini incele, eğitim/test ayrımını oluştur | `data/raw/woven_dataset_v2/split.csv` |
+| `python -m feng497 train-woven` | Örgü rijitlik, çatlak ve yorulma modelleri | `models/woven_v1/`, `reports/woven_v1/` |
+| `python -m feng497 predict-woven --w-over-s 0.92 --T 0.24 --tm 0.014 --power 0.75` | Örgü tahmini | Terminal |
+| `python -m feng497 train-woven-field --data-dir <paket>` | Örgü gerilme alanı modeli | `models/woven_field_v1/`, `reports/woven_field_v1/` |
+| `python -m feng497 predict-woven-field ... --sigma-x 100 --png alan.png` | Hücre gerilme alanı | Terminal, `.npz`, `.png` |
 
 `train` komutu mevcut modeli ve son test raporlarını yeniden yazar.
 Yalnızca tahmin almak için yeniden eğitim gerekmez.
@@ -254,8 +379,8 @@ maksimum gerilme modeli yalnızca `cases.csv` kullanır.
 
 - `models/maksimum_von_mises_gpr.joblib`: kaydedilmiş log hedefli GPR.
 - `models/model_bilgileri.json`: girdi sırası, birimler, eğitim kapsamı ve sürümler.
-- `reports/06_son_test/test_sonuclari.csv`: son test metrikleri.
-- `reports/06_son_test/test_tahminleri.csv`: her test örneğinin sonucu ve hatası.
+- `reports/06_son_test/test_results.csv`: son test metrikleri.
+- `reports/06_son_test/test_predictions.csv`: her test örneğinin sonucu ve hatası.
 - `models/archive/v1/`: önceki 300 senaryoyla eğitilmiş model ve metadata.
 - `reports/archive/v1/`: v1 grafiklerinin, CV ve test sonuçlarının değişmeden kopyası.
 - `reports/06_son_test/v1_v2_karsilastirma.csv`: aynı 110 test senaryosunda iki modelin karşılaştırması.
