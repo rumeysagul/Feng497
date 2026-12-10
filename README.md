@@ -17,8 +17,8 @@ cyclic yük altında, iplik hacminin %1'i çatlayana kadar her elementin hangi c
 Train/test ayrımı sağlayıcıdan hazır gelir (150 / 40); model seçimi yalnızca train
 run'larında 5 katlı CV ile yapılır.
 
-Crack tek bir çatlak gibi ilerlemiyor: yeni çatlayan elementlerin ~%44'ü mevcut
-çatlağın yanında, kalanı başka yerde oluşuyor; %1'de hücrede ortalama ~76 ayrı küme var.
+Crack tek bir çatlak gibi ilerlemiyor: yeni çatlayan elementlerin ~%45'i mevcut
+çatlağın yanında, kalanı başka yerde oluşuyor; %1'de hücrede ortalama ~79 ayrı küme var.
 Bu yüzden "crack boyutu" = çatlamış iplik hacmi yüzdesi olarak tanımlandı.
 
 ```bash
@@ -34,10 +34,12 @@ ondan üretilen `growth_curves.csv` vardır. `train-crack` yalnızca bu tablolar
 
 **Fizik kontrolü.** `crack.py`, sağlayıcının S–N tablosu, Hashin–Rotem kriteri ve 0.125 mm
 ortalama kuralıyla hasarsız stress'ten her elementin crack initiation ömrünü hesaplar.
-Bunun minimumu, dataset'teki ilk çatlak cycle'ını 0.01 log10 N içinde verir.
+Bunun minimumu, dataset'teki ilk çatlak cycle'ını 190 run'ın hepsinde 0.02 log10 N içinde verir
+(S–N tablosunun 0.01 adımı).
 Aynı ömre göre sıralanan elementler ise gerçek %1 crack haritasıyla yalnızca ~%29 örtüşür
 (IoU): crack büyürken stress yeniden dağılır, crack'in nereye ilerleyeceği hasarsız
-stress'ten okunamaz.
+stress'ten okunamaz. Redistribution hasarı yavaşlatır: %1'e ulaşma, hasarsız stress'le
+hesaplanandan her run'da daha geç, ortalama 0.59 log10 N (~3.9 kat).
 
 ### 1. Crack growth curve
 
