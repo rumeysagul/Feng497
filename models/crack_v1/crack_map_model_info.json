@@ -1,0 +1,47 @@
+{
+  "dataset_version": "woven_crack_dataset_v1",
+  "features": [
+    "life_minus_run_min",
+    "life_rank_pct",
+    "sigma_T",
+    "tau_L",
+    "neighbour_min_life",
+    "neighbour_mean_life",
+    "neighbour_low_life_share",
+    "z_position",
+    "yarn_family",
+    "fibre_tilt_deg",
+    "distance_to_resin",
+    "sin_x_phase",
+    "cos_x_phase",
+    "sin_y_phase",
+    "cos_y_phase",
+    "Smax_MPa",
+    "ratio"
+  ],
+  "method": "HistGradientBoostingClassifier(max_iter=400, learning_rate=0.06, max_leaf_nodes=31, l2_regularization=1.0); bir run'da olasılığı en yüksek elementler iplik hacminin %1'ine kadar seçilir.",
+  "baseline": "Aynı seçim, hasarsız stress'ten hesaplanan initiation ömrüyle (stress redistribution yok).",
+  "inputs": "Hasarsız linear elastic stress alanı (tek FE çözümü), iplik haritası, fiber eğimi, eleman hacmi, kalınlık, Smax ve ratio.",
+  "summary": {
+    "cv_train_mean": {
+      "iou_ml": 0.4064,
+      "iou_physics": 0.2646,
+      "tolerant_iou_ml": 0.9509,
+      "tolerant_iou_physics": 0.8567
+    },
+    "test_mean": {
+      "iou_ml": 0.4199,
+      "iou_physics": 0.2908,
+      "tolerant_iou_ml": 0.952,
+      "tolerant_iou_physics": 0.8652
+    }
+  },
+  "example_job": 12,
+  "n_train_runs": 150,
+  "n_test_runs": 40,
+  "model_sha256": "b055bb3e004704b280cf07c4a832a65752a033aaae6abb15e0e3f447bd94efc8",
+  "trained_at_utc": "2026-12-10T10:46:24.526739+00:00",
+  "python": "3.11.18",
+  "sklearn": "1.6.1",
+  "duration_s": 439.6
+}

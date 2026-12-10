@@ -1,0 +1,78 @@
+{
+  "dataset_version": "woven_crack_dataset_v1",
+  "input_sets": {
+    "geometry": [
+      "w_over_s",
+      "T_mm",
+      "tm_mm",
+      "power",
+      "Smax_MPa"
+    ],
+    "geometry_ratio": [
+      "w_over_s",
+      "T_mm",
+      "tm_mm",
+      "power",
+      "Smax_MPa",
+      "ratio"
+    ]
+  },
+  "curve_targets": [
+    "logN_first",
+    "logN_0.1pct",
+    "logN_0.25pct",
+    "logN_0.5pct",
+    "logN_0.75pct",
+    "logN_1pct"
+  ],
+  "forecast_pairs": [
+    "0.1->0.25",
+    "0.1->0.5",
+    "0.1->0.75",
+    "0.1->1",
+    "0.25->0.5",
+    "0.25->0.75",
+    "0.25->1",
+    "0.5->0.75",
+    "0.5->1"
+  ],
+  "forecast_input_set": "geometry",
+  "method": "StandardScaler + GPR Matérn 5/2 ARD + WhiteKernel; hedef log10 N; growth curve kümülatif maksimumla artan yapılır; forecast hedefi log10 N aralığıdır (negatifse 0).",
+  "split": "Sağlayıcının role sütunu: 150 train / 40 test. CV: 5 katlı, random_state=42, yalnızca train.",
+  "excluded": "Job 183 1e7 cycle'da %1'e ulaşmadı; logN_1pct ve onu hedefleyen forecast'lerden çıkarıldı.",
+  "n_train": 150,
+  "n_test": 40,
+  "learned_kernels": {
+    "curve|geometry|logN_first": "3.21**2 * Matern(length_scale=[3.47, 147, 40.2, 14.9, 6.83], nu=2.5) + WhiteKernel(noise_level=0.0522)",
+    "curve|geometry|logN_0.1pct": "3.87**2 * Matern(length_scale=[4.36, 126, 40.9, 4.13, 9.48], nu=2.5) + WhiteKernel(noise_level=0.0354)",
+    "curve|geometry|logN_0.25pct": "5.26**2 * Matern(length_scale=[5.13, 1e+05, 45, 33.2, 12.3], nu=2.5) + WhiteKernel(noise_level=0.031)",
+    "curve|geometry|logN_0.5pct": "7.14**2 * Matern(length_scale=[5.75, 1e+05, 45.3, 45.1, 18.3], nu=2.5) + WhiteKernel(noise_level=0.0217)",
+    "curve|geometry|logN_0.75pct": "6.79**2 * Matern(length_scale=[6.3, 1e+05, 44.3, 52.8, 17.6], nu=2.5) + WhiteKernel(noise_level=0.0138)",
+    "curve|geometry|logN_1pct": "11.2**2 * Matern(length_scale=[7.35, 1e+05, 91.3, 93.4, 28.2], nu=2.5) + WhiteKernel(noise_level=0.0106)",
+    "curve|geometry_ratio|logN_first": "4.36**2 * Matern(length_scale=[4.7, 1e+05, 1e+05, 38.7, 25, 11.3], nu=2.5) + WhiteKernel(noise_level=0.0418)",
+    "curve|geometry_ratio|logN_0.1pct": "4.5**2 * Matern(length_scale=[6.04, 1e+05, 17, 5.74, 92.1, 11.3], nu=2.5) + WhiteKernel(noise_level=0.0108)",
+    "curve|geometry_ratio|logN_0.25pct": "7.36**2 * Matern(length_scale=[44.6, 213, 1e+05, 13.8, 1e+05, 18.5], nu=2.5) + WhiteKernel(noise_level=0.011)",
+    "curve|geometry_ratio|logN_0.5pct": "4.03**2 * Matern(length_scale=[18.1, 166, 56.5, 24.6, 25.2, 10.9], nu=2.5) + WhiteKernel(noise_level=0.0128)",
+    "curve|geometry_ratio|logN_0.75pct": "2.22**2 * Matern(length_scale=[16.6, 135, 17.1, 8.38, 10, 7.16], nu=2.5) + WhiteKernel(noise_level=0.00785)",
+    "curve|geometry_ratio|logN_1pct": "14.5**2 * Matern(length_scale=[1e+05, 694, 141, 263, 50.5, 46.7], nu=2.5) + WhiteKernel(noise_level=0.00889)",
+    "forecast|0.1->0.25": "28.8**2 * Matern(length_scale=[6.48, 536, 94.6, 52.3, 38.7, 23.1], nu=2.5) + WhiteKernel(noise_level=0.17)",
+    "forecast|0.1->0.5": "19.1**2 * Matern(length_scale=[20.7, 829, 60.8, 28.3, 25.1, 18.5], nu=2.5) + WhiteKernel(noise_level=0.149)",
+    "forecast|0.1->0.75": "16.9**2 * Matern(length_scale=[36.4, 1e+05, 50.7, 25.2, 21.6, 18], nu=2.5) + WhiteKernel(noise_level=0.0865)",
+    "forecast|0.1->1": "78.8**2 * Matern(length_scale=[1e+05, 3.8e+03, 238, 642, 68.6, 76.4], nu=2.5) + WhiteKernel(noise_level=0.0673)",
+    "forecast|0.25->0.5": "0.779**2 * Matern(length_scale=[0.145, 3.39e+03, 1e+05, 0.92, 1e+05, 21.2], nu=2.5) + WhiteKernel(noise_level=0.395)",
+    "forecast|0.25->0.75": "8.55**2 * Matern(length_scale=[9.93, 1e+05, 11.8, 4.44, 8.81, 9.05], nu=2.5) + WhiteKernel(noise_level=0.144)",
+    "forecast|0.25->1": "80.6**2 * Matern(length_scale=[1.63e+03, 1e+05, 179, 513, 52.2, 53.9], nu=2.5) + WhiteKernel(noise_level=0.191)",
+    "forecast|0.5->0.75": "8.96**2 * Matern(length_scale=[1e+05, 1e+05, 13.2, 31.6, 6.71, 4.76], nu=2.5) + WhiteKernel(noise_level=0.385)",
+    "forecast|0.5->1": "83.5**2 * Matern(length_scale=[14.4, 1e+05, 169, 269, 51.6, 56.6], nu=2.5) + WhiteKernel(noise_level=0.266)"
+  },
+  "runs_sha256": "b0779edbac0096d080b11708b756ea9f0e18c85b7d4875bef00915b6317db497",
+  "curves_sha256": "f754ba41ed67d0d12dcd0ee532470ee45149e7cfd8feb90e49bd5bb871cc9c00",
+  "model_sha256": "00985b842a2b5e77c54803c7c22eec9af77ca212e7ac5822bafd9dbbe8f45d95",
+  "trained_at_utc": "2026-12-10T10:36:27.599000+00:00",
+  "python": "3.11.18",
+  "sklearn": "1.6.1",
+  "numpy": "2.0.2",
+  "duration_s": 22.7,
+  "scope": "T300/BSL914C plain-weave hücre, x yönünde R = 0.1 sabit genlikli yük; hasar yalnızca weft ipliklerinde matrix crack; %1 iplik hacmine kadar.",
+  "limitations": "Etiketler sağlayıcının progressive damage simülasyonundan gelir; deney doğrulaması yok."
+}

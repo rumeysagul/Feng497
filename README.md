@@ -1,4 +1,4 @@
-# FENG497: çelik gerilmesi, kompozit ilk hasar ve örgü kompozit yorulma tahmini
+# FENG497: çelik gerilmesi, kompozit ilk hasar, örgü kompozit yorulma ve crack propagation tahmini
 
 Delikli bir çelik plakanın geometri ve yükleme parametrelerinden, plakanın
 tamamındaki en yüksek von Mises gerilmesini MPa cinsinden tahmin eder.
@@ -7,6 +7,85 @@ Bu ilk aşama statik gerilme tahminidir. Çatlak boyutu veya ilerlemesini içerm
 Yeni kompozit aşaması, aynı geometride T300/5208 karbon/epoksi tek yönlü tek
 tabakanın Tsai-Wu ilk hasar yükünü tahmin eder. Fiber açısı beşinci fiziksel
 girdidir. Kompozit komutları, veri seti ve model dosyaları çelikten ayrıdır.
+
+## Örgü hücresinde fatigue crack propagation
+
+`woven_crack_dataset_v1`: 190 progressive fatigue simülasyonu (ANSYS MAPDL). Her run bir
+T300/BSL914C plain-weave hücresinin (4 × 4 mm, 12 × 48 × 48 eleman) x yönünde R = 0.1
+cyclic yük altında, iplik hacminin %1'i çatlayana kadar her elementin hangi cycle'da
+çatladığını verir. Hasar yalnızca weft ipliklerinde matrix crack olarak oluşur.
+Train/test ayrımı sağlayıcıdan hazır gelir (150 / 40); model seçimi yalnızca train
+run'larında 5 katlı CV ile yapılır.
+
+Crack tek bir çatlak gibi ilerlemiyor: yeni çatlayan elementlerin ~%44'ü mevcut
+çatlağın yanında, kalanı başka yerde oluşuyor; %1'de hücrede ortalama ~76 ayrı küme var.
+Bu yüzden "crack boyutu" = çatlamış iplik hacmi yüzdesi olarak tanımlandı.
+
+```bash
+python -m feng497 inspect-crack --data-dir <woven_crack_dataset.npz klasörü>   # growth_curves.csv
+python -m feng497 train-crack
+python -m feng497 train-crack-map --data-dir <woven_crack_dataset.npz klasörü>
+python -m feng497 predict-crack --w-over-s 0.92 --T 0.24 --tm 0.014 --power 0.75 --smax 90 \
+    --observed-size 0.5 --observed-logN 4.1
+```
+
+`.npz` dosyası (~120 MB) depoya konmaz; depoda `runs.csv`, sağlayıcının açıklamaları ve
+ondan üretilen `growth_curves.csv` vardır. `train-crack` yalnızca bu tablolarla çalışır.
+
+**Fizik kontrolü.** `crack.py`, sağlayıcının S–N tablosu, Hashin–Rotem kriteri ve 0.125 mm
+ortalama kuralıyla hasarsız stress'ten her elementin crack initiation ömrünü hesaplar.
+Bunun minimumu, dataset'teki ilk çatlak cycle'ını 0.01 log10 N içinde verir.
+Aynı ömre göre sıralanan elementler ise gerçek %1 crack haritasıyla yalnızca ~%29 örtüşür
+(IoU): crack büyürken stress yeniden dağılır, crack'in nereye ilerleyeceği hasarsız
+stress'ten okunamaz.
+
+### 1. Crack growth curve
+
+Geometri + Smax'ten ilk çatlak ve %0.1, %0.25, %0.5, %0.75, %1 crack boyutlarına ulaşılan
+log10 N; her nokta için GPR, tahminler kümülatif maksimumla artan yapılır. 40 test run'ında
+ortalama mutlak hata (log10 N) ve medyan faktör:
+
+| Crack boyutu | Geometri + yük | + statik FE oranı (`ratio`) |
+|---|---:|---:|
+| İlk çatlak | 0.28 (1.68×) | 0.19 (1.34×) |
+| %0.25 | 0.19 (1.42×) | 0.11 (1.14×) |
+| %0.5 | 0.15 (1.35×) | 0.10 (1.20×) |
+| %1 | 0.11 (1.23×) | 0.085 (1.18×) |
+
+`ratio` = Smax / static_1pct_load bir statik FE çözümü gerektirir. Doğrusal regresyon
+CV'de her noktada daha kötüdür (`reports/crack_v1/cv_results.csv`).
+
+### 2. Forecast
+
+Crack belli bir boyuta (%0.1, %0.25 veya %0.5) ulaştığında, daha büyük boyutlara ne zaman
+ulaşılacağı. Girdi: geometri + Smax + gözlenen log10 N. %1 hedefi için test MAE:
+
+| Gözlenen boyut | Sabit aralık baseline | Growth curve (gözlemsiz) | Forecast |
+|---|---:|---:|---:|
+| %0.1 | 0.395 | 0.112 | 0.110 |
+| %0.25 | 0.231 | 0.112 | 0.106 |
+| %0.5 | 0.132 | 0.112 | 0.073 |
+
+Ne kadar çok hasar gözlenirse forecast o kadar iyileşir; erken gözlem geometri + yükün
+söylediğinden fazlasını katmaz.
+
+### 3. Crack map
+
+Her iplik elementi için hasarsız stress'ten ve geometriden çıkarılan özelliklerle
+(`crack.element_features`) histogram gradient boosting classifier, elementin %1'de çatlamış
+olma olasılığını tahmin eder. Olasılığı en yüksek elementler iplik hacminin %1'ine kadar seçilir.
+
+| 40 test run'ı | ML | Fizik baseline (redistribution yok) |
+|---|---:|---:|
+| IoU | 0.42 | 0.29 |
+| 1 eleman toleranslı IoU | 0.95 | 0.87 |
+
+`reports/crack_v1/test_crack_map.png` bir test run'ında üstten görünüşü karşılaştırır.
+Stiffness kaybı %1 crack boyutunda en fazla %0.45 olduğu için ayrıca modellenmedi.
+
+**Sınırlar:** Etiketler sağlayıcının progressive damage simülasyonundan gelir (Miner kuralı,
+cycle jumping, 0.01 degradation); deney doğrulaması yoktur. Yalnızca x yönünde R = 0.1 sabit
+genlikli yük ve %1 iplik hacmine kadar hasar kapsanır.
 
 ## Örgü (plain-weave) tek katman: rijitlik, gerilme alanı ve yorulma
 
@@ -282,13 +361,15 @@ Feng497/
 │   ├── train.py         # Son eğitim, test ve model kaydı
 │   ├── predict.py       # Kaydedilmiş modelle tahmin
 │   ├── woven.py, train_woven.py, predict_woven.py   # Örgü: rijitlik, çatlak, yorulma
-│   └── woven_field.py, train_woven_field.py, predict_woven_field.py  # Örgü gerilme alanı
+│   ├── woven_field.py, train_woven_field.py, predict_woven_field.py  # Örgü gerilme alanı
+│   └── crack.py, train_crack.py, train_crack_map.py, predict_crack.py  # Crack propagation
 ├── data/raw/plate_hole_dataset_v2/
 │   ├── README.txt       # Veri sağlayıcısının orijinal açıklaması
 │   ├── data/cases.csv   # 535 simülasyonun sayısal özeti
 │   └── validation/     # Sağlayıcının ANSYS doğrulama tabloları
 ├── data/raw/plate_hole_dataset_v1/ # Önceki veri sürümü
 ├── data/raw/woven_dataset_v2/  # Örgü özet tabloları, split.csv, sağlayıcı kodları (alanlar hariç)
+├── data/raw/woven_crack_dataset_v1/  # Crack runs.csv, growth_curves.csv, açıklamalar (.npz hariç)
 ├── models/              # Eğitilmiş model ve kapsam/sürüm bilgileri
 ├── reports/             # Grafikler, metrikler ve tahmin tabloları
 ├── docs/                # Adım adım kullanım rehberi
@@ -344,6 +425,10 @@ ortamını seçin. Ortam dosyaları Git'e eklenmez.
 | `python -m feng497 predict-woven --w-over-s 0.92 --T 0.24 --tm 0.014 --power 0.75` | Örgü tahmini | Terminal |
 | `python -m feng497 train-woven-field --data-dir <paket>` | Örgü gerilme alanı modeli | `models/woven_field_v1/`, `reports/woven_field_v1/` |
 | `python -m feng497 predict-woven-field ... --sigma-x 100 --png alan.png` | Hücre gerilme alanı | Terminal, `.npz`, `.png` |
+| `python -m feng497 inspect-crack --data-dir <klasör>` | Crack dataset'inden growth curve tablosu | `data/raw/woven_crack_dataset_v1/growth_curves.csv` |
+| `python -m feng497 train-crack` | Crack growth curve ve forecast modelleri | `models/crack_v1/`, `reports/crack_v1/` |
+| `python -m feng497 train-crack-map --data-dir <klasör>` | Crack map modeli | `models/crack_v1/`, `reports/crack_v1/` |
+| `python -m feng497 predict-crack --w-over-s 0.92 --T 0.24 --tm 0.014 --power 0.75 --smax 90` | Crack growth curve / forecast tahmini | Terminal |
 
 `train` komutu mevcut modeli ve son test raporlarını yeniden yazar.
 Yalnızca tahmin almak için yeniden eğitim gerekmez.
