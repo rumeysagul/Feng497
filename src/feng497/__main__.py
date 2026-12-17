@@ -27,13 +27,11 @@ COMMANDS = {
     "train-crack": ("train_crack", "Crack growth curve ve forecast modellerini eğit."),
     "train-crack-map": ("train_crack_map", "Crack haritası (hangi elementlerin çatlayacağı) modelini eğit."),
     "predict-crack": ("predict_crack", "Geometri ve yükten crack growth curve ve forecast tahmini."),
-    "train-studya": ("train_studya", "Study A verisinden çekme altında lif–reçine ayrılması modelini eğit."),
-    "predict-studya": ("predict_studya", "Lif yerleşimi ve gerinimden tam ayrılmış arayüz yüzdesini tahmin et."),
 }
 COMMANDS_WITH_ARGS = {
     "predict", "predict-composite", "train-fatigue", "predict-fatigue", "train-hole-stress", "predict-hole-stress",
     "predict-woven", "train-woven-field", "predict-woven-field",
-    "inspect-crack", "train-crack-map", "predict-crack", "train-studya", "predict-studya",
+    "inspect-crack", "train-crack-map", "predict-crack",
 }
 
 

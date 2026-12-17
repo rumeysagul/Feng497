@@ -8,35 +8,6 @@ Yeni kompozit aşaması, aynı geometride T300/5208 karbon/epoksi tek yönlü te
 tabakanın Tsai-Wu ilk hasar yükünü tahmin eder. Fiber açısı beşinci fiziksel
 girdidir. Kompozit komutları, veri seti ve model dosyaları çelikten ayrıdır.
 
-## Study A: çekme altında lif–reçine ayrılması
-
-Study A, 23 ayrı lif yerleşimi için ANSYS'ten alınan 910 kayıtlı çekme
-adımını içerir. Model, başlangıç kusuru çevresindeki lif yerleşimi ve verilen
-çekme geriniminden tam ayrılmış lif–reçine yüzeylerinin yüzdesini tahmin eder.
-Yüzde, hasar indeksi en az 1 olan arayüz yüzeylerinin arayüzdeki toplam yüzey
-sayısına oranıdır. Bu ölçü ağdaki yüzey sayısına dayanır.
-
-Model her gerinim düzeyinde benzer eğitim yerleşimlerinin eğrilerine ağırlık
-verir. 18 yerleşim eğitimde, 5 ayrı yerleşim testte kullanılır. Ayrım
-simülasyon düzeyindedir. Bir simülasyon sonlandığı adımdan sonraki tahminlere
-katkı vermez. Test hatası yalnızca kaydedilmiş adımlarda hesaplanır. Lif
-yerleşimini kullanmayan ortalama eğri de aynı testte raporlanır.
-
-PowerShell, proje kökünde:
-
-```powershell
-$studyA = 'C:/veri/StudyA_dataset.zip'
-.\.venv\Scripts\python.exe -m feng497 train-studya --dataset $studyA
-.\.venv\Scripts\python.exe -m feng497 predict-studya --dataset $studyA --seed 1 --strain-pct 0.90
-.\.venv\Scripts\python.exe -m feng497 predict-studya --dataset $studyA --seed 1 --output ayrilma.csv
-```
-
-`0.90`, %0,90 gerinim anlamına gelir. Tahmin sırasında ZIP'ten yalnızca
-geometri okunur. Aynı yapıda, ayrı bir geometri dosyası da `--geometry
-<dosya.npz>` ile verilebilir. Model `models/studya_v1/` altında, test
-sonuçları ve eğrileri `reports/studya_v1/` altında kaydedilir.
-Kapsam Study A'daki enine çekme ve lif–reçine arayüzüdür.
-
 ## Örgü hücresinde fatigue crack propagation
 
 `woven_crack_dataset_v1`: 190 progressive fatigue simülasyonu (ANSYS MAPDL). Her run bir
