@@ -23,10 +23,17 @@ COMMANDS = {
     "predict-woven": ("predict_woven", "Dört geometri girdisinden örgü rijitliği ve çatlak yüklerini tahmin et."),
     "train-woven-field": ("train_woven_field", "Örgü hücresinin gerilme alanı modelini .npz dosyalarından eğit."),
     "predict-woven-field": ("predict_woven_field", "Dört girdiden örgü hücresinin gerilme alanını tahmin et."),
+    "inspect-crack": ("crack", "Crack dataset'ini incele, growth_curves.csv üret (--data-dir ile)."),
+    "train-crack": ("train_crack", "Crack growth curve ve forecast modellerini eğit."),
+    "train-crack-map": ("train_crack_map", "Crack haritası (hangi elementlerin çatlayacağı) modelini eğit."),
+    "predict-crack": ("predict_crack", "Geometri ve yükten crack growth curve ve forecast tahmini."),
+    "train-studya": ("train_studya", "Study A verisinden çekme altında lif–reçine ayrılması modelini eğit."),
+    "predict-studya": ("predict_studya", "Lif yerleşimi ve gerinimden tam ayrılmış arayüz yüzdesini tahmin et."),
 }
 COMMANDS_WITH_ARGS = {
     "predict", "predict-composite", "train-fatigue", "predict-fatigue", "train-hole-stress", "predict-hole-stress",
     "predict-woven", "train-woven-field", "predict-woven-field",
+    "inspect-crack", "train-crack-map", "predict-crack", "train-studya", "predict-studya",
 }
 
 

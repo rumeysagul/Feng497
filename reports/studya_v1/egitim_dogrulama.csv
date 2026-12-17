@@ -1,0 +1,8 @@
+model,bant_genisligi,yerlesim_ortalama_MAE_yuzde_puan
+yerlesime_gore,0.25,0.33279253569953493
+yerlesime_gore,0.5,0.3254707179895685
+yerlesime_gore,0.75,0.3183799549208985
+yerlesime_gore,1.0,0.316243356216743
+yerlesime_gore,1.5,0.31736370135391523
+yerlesime_gore,2.0,0.31841468056203875
+ortalama_egri,,0.32059499915658224

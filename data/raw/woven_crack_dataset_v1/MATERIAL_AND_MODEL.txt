@@ -1,0 +1,78 @@
+MATERIAL DATA AND SIMULATION RULES USED TO GENERATE THE LABELS
+==============================================================
+Values below are copied from the code that generated the dataset. Stresses in MPa.
+
+1. Constituents (elastic)
+   T300 fibre (Soden, Hinton & Kaddour 1998, WWFE):
+     E1 = 230 GPa, E2 = 15 GPa, G12 = 15 GPa, G23 = 7 GPa, nu12 = 0.2
+   BSL914C epoxy (same source): E = 4.0 GPa, nu = 0.35
+   Yarn (tow), per run from its fibre fraction vf = vf_yarn (runs.csv):
+     E1   = vf*E1f + (1-vf)*Em
+     E2   = Em / (1 - sqrt(vf)*(1 - Em/E2f))
+     G12  = Gm / (1 - sqrt(vf)*(1 - Gm/G12f))
+     G23  = Gm / (1 - sqrt(vf)*(1 - Gm/G23f))
+     nu12 = vf*nu12f + (1-vf)*num,   nu23 = E2/(2*G23) - 1,   Gm = Em/(2(1+num))
+
+2. Yarn frame
+   Axis 1 = fibre direction (see fibre_tilt_deg in README). Warp (family 2): 1 = (cos a, 0, sin a),
+   2 = (0, 1, 0), 3 = (-sin a, 0, cos a). Weft (family 3): 1 = (0, cos a, sin a), 2 = (-1, 0, 0),
+   3 = (0, -sin a, cos a).
+
+3. Yarn static strengths (T300/BSL914C UD lamina, Soden et al. 1998), applied to the yarns:
+   XT = 1500, XC = 900, YT = 27, YC = 200, S = 80
+
+4. Yarn S-N curves
+   Model: Shokrieh & Lessard normalized fatigue life model (J. Compos. Mater. 34 (2000) 1081-1116),
+   constants of AS4/3501-6, transferred to T300/BSL914C by strength ratio (a stress is used as the same
+   fraction of the static strength of the same direction and sign).
+     log10 N = (u - A)/B,  f = 1.06
+     fibre:      u = ln(a/f) / ln[(1-q)(c+q)],  a = sa/XT, q = sm/XT, c = XC/XT      A = 1.3689, B = 0.1097
+     transverse: u = ln(a/f) / ln[(q+1)(c-q)],  a = sa/YC, q = sm/YC, c = YT/YC      A = 0.999,  B = 0.096
+     shear:      u = log10{ ln(a/f) / ln[(1-q)(1+q)] },  a = |t|a/S, q = |t|m/S      A = 0.0999, B = 0.186
+     (AS4/3501-6 strengths inside the model: XT 2000, XC 1200, YT 53, YC 204, S 137)
+   All local stress cycles in this dataset have R = 0.1 (linear elastic cell, R = 0.1 applied load).
+   Resulting fatigue strengths, peak stress of an R = 0.1 cycle that fails at N cycles:
+
+     log10 N     XT(N)     XC(N)    YT(N)    YC(N)    S(N)
+        0      1500.00    900.00    27.00   200.00   80.00
+        1      1414.62    845.10    26.99   167.37   79.98
+        2      1365.49    806.13    24.72   155.17   75.12
+        3      1318.62    769.52    22.59   143.11   66.01
+        4      1273.73    735.03    20.62   131.15   57.51
+        5      1230.58    702.46    18.79   119.26   49.74
+        6      1188.97    671.62    17.11   107.44   42.73
+        7      1148.74    642.39    15.55    95.75   36.51
+        8      1109.74    614.61    14.11    84.31   31.03
+        9      1071.86    588.18    12.79    73.31   26.27
+   (The simulation uses this table at a 0.01 step in log10 N, range 0-9; no failure beyond 1e9 cycles.)
+
+5. Yarn failure criterion (Hashin-Rotem form with fatigue strengths at N)
+   sigma_T+, sigma_T- = larger / smaller principal stress of the transverse 2-3 plane,
+   tau_L = sqrt(t12^2 + t13^2), all in the yarn frame.
+     matrix tension:     (max(sigma_T+, 0)/YT(N))^2 + (tau_L/S(N))^2 = 1
+     matrix compression: (min(sigma_T-, 0)/YC(N))^2 + (tau_L/S(N))^2 = 1
+     matrix index = larger of the two;  fibre: |s11| / X(N) = 1, X = XT or XC by the sign of s11
+   The yarn stress entering the criterion is the volume-weighted average of the stress tensor over the
+   yarn elements of the same family within 0.125 mm of the element centroid (periodic in x and y).
+
+6. Neat resin (resin-rich regions)
+   Static: tension 75, compression 150 (max / min principal stress).
+   Fatigue, tension: S/S_ult = 0.953 * N^-0.0455 (Basquin fit to Hercules 3501-6 neat-resin data,
+   Odom & Adams 1983, transferred by strength ratio).
+   No resin element cracked in any of the 190 runs.
+
+7. Damage accumulation and growth
+   - Miner's rule per element: D += dN / N_f, with N_f from the criterion at the CURRENT stress.
+     An element cracks when D reaches 1.
+   - Cycle jumping: at each event the cycle count advances to the next element failure; all elements whose
+     remaining life is within 1.2 x the shortest remaining life crack in the same event.
+   - After every event the cell is re-solved with the degraded properties and all lives are recomputed.
+   - Degradation (sudden, factor 0.01):
+       matrix crack: EY, GXY, GYZ, PRXY, PRYZ of the element x 0.01 (element axes X, Y, Z = yarn axes 1, 2, 3)
+       fibre break:  all yarn properties x 0.01      (no fibre break occurred in the dataset)
+       resin crack:  EX x 0.01                       (no resin crack occurred in the dataset)
+   - Stop: 1 % of yarn volume matrix-cracked, or 1e7 cycles.
+
+8. Load definition (runs.csv)
+   static_1pct_load_MPa: applied stress at which 1 % of the yarn volume reaches index 1 in section 5
+   with the static strengths (log10 N = 0).   Smax_MPa = ratio * static_1pct_load_MPa.
