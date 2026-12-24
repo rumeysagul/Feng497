@@ -8,6 +8,68 @@ Yeni kompozit aşaması, aynı geometride T300/5208 karbon/epoksi tek yönlü te
 tabakanın Tsai-Wu ilk hasar yükünü tahmin eder. Fiber açısı beşinci fiziksel
 girdidir. Kompozit komutları, veri seti ve model dosyaları çelikten ayrıdır.
 
+## LugCrackGrowth: pim yüklü kompozit lug (makro + meso)
+
+`LugCrackGrowth_dataset`: T300/914 düz örgü (plain-weave) **300 lug tasarımı**
+için makro statik lug FE analizi, ilk iplik çatlağı ve kritik noktadaki örgü
+birim hücresinde yorulma çatlak ilerlemesi (R = 0.1, %2 iplik hacmine veya
+10⁷ çevrime kadar). 240 eğitim / 60 ayrılmış test ayrımı `driver_static × n_plies`
+üzerinde katmanlı ve sabit tohumlu (`42`) olarak `data/raw/lug_crack_growth_v1/split.csv`
+içindedir. Büyük alan dosyaları (`fields/*.csv`, ~1 GB) ve `crack_growth.npz`
+depoya eklenmez.
+
+Veri setindeki iki fiziksel rejim `frac_45` ile birebir ayrılır:
+- `frac_45 = 0` (tamamı 0°, 75 tasarım): ilk çatlak `shear`, %2 çatlakta ~%5.6 rijitlik kaybı (`E/E0` 0.9405–0.9470).
+- `frac_45 > 0` (225 tasarım): ilk çatlak `transverse`, %2 çatlakta ~%0.3 rijitlik kaybı (`E/E0` 0.9957–0.9989).
+
+6 tasarım (`transverse`, `growth_load_ratio` 0.6208–0.6286) %2'ye ulaşmadan 10⁷ çevrimde durmuştur (sağdan sansürlü).
+
+```powershell
+.\.venv\Scripts\python.exe -m feng497 inspect-lug
+.\.venv\Scripts\python.exe -m feng497 train-lug
+.\.venv\Scripts\python.exe -m feng497 train-lug-crack-map --data-dir <crack_growth.npz klasörü>
+.\.venv\Scripts\python.exe -m feng497 predict-lug --D 10 --W-over-D 3.0 --e-over-D 2.5 `
+    --n-plies 12 --frac-45 0.5 --F-max 2200 --load-ratio 0.78 --observed-size 0.5 --observed-logN 4.1
+```
+
+Model seçimi yalnızca 240 eğitim tasarımında 5 katlı katmanlı CV ile yapılır;
+global GPR, rejim-ayrık GPR (`frac_45 = 0` / `> 0`) ve doğrusal regresyon
+karşılaştırılır (`reports/lug_v1/cv_results.csv`).
+
+### 60 ayrılmış test lug'unda sonuçlar
+
+| Görev | Girdi seti | Hedef | Hata (tüm test) | `shear` (n=15) | `transverse` (n=45) |
+|---|---|---|---:|---:|---:|
+| İlk çatlak yükü | `design` (FE gerekmez) | `F_first_crack_N_static` | %2.01 MAPE | %1.10 | %2.32 |
+| İlk çatlak yükü | `design` | `F_first_crack_N_1e3` | %2.01 MAPE | %1.11 | %2.32 |
+| İlk çatlak yükü | `design` | `F_first_crack_N_1e6` | %2.14 MAPE | %1.12 | %2.48 |
+| Büyüme eğrisi | `geometry_load` (FE gerekmez) | `growth_logN_1` / `growth_logN_2` | 0.233 / 0.237 log10 N | 0.091 / 0.096 | 0.281 / 0.287 |
+| Büyüme eğrisi | `geometry_ratio` (statik FE oranı) | `growth_logN_1` / `growth_logN_2` | 0.014 / 0.029 log10 N | 0.022 / 0.029 | 0.011 / 0.029 |
+| Rijitlik oranı | `geometry_ratio` | `growth_E_2` | 0.043 %puan | 0.091 %puan | 0.026 %puan |
+
+**Forecast (%2 hedefi, n=57 sansürsüz test):** %0.25 gözlemde `0.029` (1.04×),
+%0.50 gözlemde `0.025` (1.05×), %1.00 gözlemde `0.023` (1.03×) log10 N MAE
+(gözlemsiz `geometry_load` eğrisi: `0.237`).
+
+**3B çatlak haritası (%2 iplik hacmi, n=57 sansürsüz test):**
+
+| Grup | ML IoU | Fizik baseline IoU | ML 1-eleman tol. IoU | Fizik tol. IoU |
+|---|---:|---:|---:|---:|
+| Tümü (57) | **0.802** | 0.310 | **0.991** | 0.899 |
+| `transverse` (42) | **0.801** | 0.303 | **0.994** | 0.944 |
+| `shear` (15) | **0.803** | 0.331 | **0.984** | 0.772 |
+
+Hasarsız gerilmeden hesaplanan fizik kontrolü `growth_first_crack_logN` ile
+ortalama `0.017` log10 N (S–N tablo adımı `0.01`) içinde uyuşur. Tüm koşular
+aynı plain-weave birim hücresini paylaştığından yüksek IoU bu hücre geometrisi
+içindir; farklı bir örgü geometrisinde genellenebilirlik ayrıca ölçülmelidir.
+
+**Kapsam notu:** Bu paket makro (lug) ve meso (örgü birim hücre) ölçeklerini
+birleştirir. Ayrı bir mikro ölçek (tek tek lif / lif–reçine arayüzü, Study A gibi)
+simülasyonu içermez; iplik sabitleri `vf = 0.744` ile analitik olarak
+homojenleştirilmiştir. Etiketler simülasyon çıktısıdır; deney doğrulaması yoktur.
+Grafikler ve tablolar `reports/lug_v1/`, modeller `models/lug_v1/` altındadır.
+
 ## Study A: çekme altında lif–reçine ayrılması
 
 Study A, 23 ayrı lif yerleşimi için ANSYS'ten alınan 910 kayıtlı çekme

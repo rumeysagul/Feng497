@@ -29,11 +29,16 @@ COMMANDS = {
     "predict-crack": ("predict_crack", "Geometri ve yükten crack growth curve ve forecast tahmini."),
     "train-studya": ("train_studya", "Study A verisinden çekme altında lif–reçine ayrılması modelini eğit."),
     "predict-studya": ("predict_studya", "Lif yerleşimi ve gerinimden tam ayrılmış arayüz yüzdesini tahmin et."),
+    "inspect-lug": ("lug", "LugCrackGrowth verisini incele ve eğitim/test ayrımını (split.csv) oluştur."),
+    "train-lug": ("train_lug", "Lug ilk çatlak, büyüme eğrisi, rijitlik ve forecast modellerini eğit."),
+    "train-lug-crack-map": ("train_lug_crack_map", "Lug 3B çatlak haritası modelini crack_growth.npz ile eğit."),
+    "predict-lug": ("predict_lug", "Lug tasarımından ilk çatlak, büyüme eğrisi ve forecast tahmini al."),
 }
 COMMANDS_WITH_ARGS = {
     "predict", "predict-composite", "train-fatigue", "predict-fatigue", "train-hole-stress", "predict-hole-stress",
     "predict-woven", "train-woven-field", "predict-woven-field",
     "inspect-crack", "train-crack-map", "predict-crack", "train-studya", "predict-studya",
+    "train-lug-crack-map", "predict-lug",
 }
 
 
