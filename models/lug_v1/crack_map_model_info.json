@@ -1,0 +1,20 @@
+{
+  "dataset_version": "lug_crack_growth_v1",
+  "created_utc": "2026-12-24T18:49:21.818214+00:00",
+  "duration_s": 528.55,
+  "n_runs_total": 300,
+  "n_runs_uncensored": 294,
+  "n_runs_censored_excluded": 6,
+  "n_test_evaluated": 57,
+  "physics_first_crack_mean_abs_diff_log10N": 0.01707,
+  "physics_first_crack_max_abs_diff_log10N": 0.46,
+  "results_sha256": "350c75b927ad20eda03277456f085a815793ff9ce51095e2516716f0006fe377",
+  "split_sha256": "5ac350163a91ab5e17998052020734935fe829e5cd1553334ec7334ff6e11db0",
+  "model_sha256": "c9b16b4380700086dddb698a6b63aab524850a8a11eee534c787a1c6ac279ee3",
+  "versions": {
+    "python": "3.11.9",
+    "numpy": "2.0.2",
+    "pandas": "2.3.3",
+    "sklearn": "1.6.1"
+  }
+}
